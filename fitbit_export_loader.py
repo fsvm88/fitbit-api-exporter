@@ -9,11 +9,13 @@ import json
 
 CHUNK_SIZE = 5000
 
+
 def try_cast_to_int(in_var):
     try:
         return int(in_var)
     except Exception:
         return in_var
+
 
 def try_getenv(var_name, default_var=None):
     my_var = os.environ.get(var_name)
@@ -25,16 +27,19 @@ def try_getenv(var_name, default_var=None):
         raise ValueError(errstr)
     return my_var
 
+
 def filter_estimated_oxygen(row):
     if 'Infrared' not in row:
         dt, val = row.split(',')
-        return { 'dateTime': dt, 'value': val }
+        return {'dateTime': dt, 'value': val}
     return {}
+
 
 def filter_weight(row):
     row['dateTime'] = row['date'] + ' ' + row['time']
     del row['date'], row['time']
     return row
+
 
 def downcast(x):
     ret = x
@@ -50,22 +55,24 @@ def downcast(x):
 
     return ret
 
+
 measurements = {
-        'altitude': { 'time': 'dateTime', 'fields': { 'value': lambda x: int(x) } },
-        'calories': { 'time': 'dateTime', 'fields': { 'value': lambda x: int(float(x)*1000) } },
-        'demographic_vo2_max': { 'time': 'dateTime', 'fields': { 'demographicVO2Max': lambda x: float(x), 'demographicVO2MaxError': lambda x: float(x), 'filteredDemographicVO2Max': lambda x: float(x), 'filteredDemographicVO2MaxError': lambda x: float(x) } },
-        'distance': { 'time': 'dateTime', 'fields': { 'value': lambda x: int(x) } },
-        'estimated_oxygen_variation': { 'extract': lambda x: filter_estimated_oxygen(x), 'time': 'dateTime', 'fields': { 'value': lambda x: int(x) } },
-        'heart_rate': { 'time': 'dateTime', 'fields': { 'bpm': lambda x: int(x), 'confidence': lambda x: int(x) } },
-        'lightly_active_minutes': { 'time': 'dateTime', 'fields': { 'value': lambda x: int(x) } },
-        'moderately_active_minutes': { 'time': 'dateTime', 'fields': { 'value': lambda x: int(x) } },
-        'resting_heart_rate': { 'time': 'dateTime', 'fields': { 'value': lambda x: float(x), 'error': lambda x: float(x) } },
-        'run_vo2_max': { 'time': 'dateTime', 'fields': { 'runVO2Max': lambda x: float(x), 'runVO2MaxError': lambda x: float(x), 'filteredRunVO2Max': lambda x: float(x), 'filteredRunVO2MaxError': lambda x: float(x) } },
-        'sedentary_minutes': { 'time': 'dateTime', 'fields': { 'value': lambda x: float(x) } },
-        'swim_lengths_data': { 'time': 'dateTime', 'fields': { 'lapDurationSec': lambda x: int(x), 'strokeCount': lambda x: int(x) } },
-        'very_active_minutes': { 'time': 'dateTime', 'fields': { 'value': lambda x: int(x) } },
-        'weight': { 'extract': lambda x: filter_weight(x), 'time': 'dateTime', 'fields': { 'bmi': lambda x: float(x), 'fat': lambda x: float(x), 'weight': lambda x: float(x)*0.45359 } }
-        }
+    'altitude': {'time': 'dateTime', 'fields': {'value': lambda x: int(x)}},
+    'calories': {'time': 'dateTime', 'fields': {'value': lambda x: int(float(x)*1000)}},
+    'demographic_vo2_max': {'time': 'dateTime', 'fields': {'demographicVO2Max': lambda x: float(x), 'demographicVO2MaxError': lambda x: float(x), 'filteredDemographicVO2Max': lambda x: float(x), 'filteredDemographicVO2MaxError': lambda x: float(x)}},
+    'distance': {'time': 'dateTime', 'fields': {'value': lambda x: int(x)}},
+    'estimated_oxygen_variation': {'extract': lambda x: filter_estimated_oxygen(x), 'time': 'dateTime', 'fields': {'value': lambda x: int(x)}},
+    'heart_rate': {'time': 'dateTime', 'fields': {'bpm': lambda x: int(x), 'confidence': lambda x: int(x)}},
+    'lightly_active_minutes': {'time': 'dateTime', 'fields': {'value': lambda x: int(x)}},
+    'moderately_active_minutes': {'time': 'dateTime', 'fields': {'value': lambda x: int(x)}},
+    'resting_heart_rate': {'time': 'dateTime', 'fields': {'value': lambda x: float(x), 'error': lambda x: float(x)}},
+    'run_vo2_max': {'time': 'dateTime', 'fields': {'runVO2Max': lambda x: float(x), 'runVO2MaxError': lambda x: float(x), 'filteredRunVO2Max': lambda x: float(x), 'filteredRunVO2MaxError': lambda x: float(x)}},
+    'sedentary_minutes': {'time': 'dateTime', 'fields': {'value': lambda x: float(x)}},
+    'swim_lengths_data': {'time': 'dateTime', 'fields': {'lapDurationSec': lambda x: int(x), 'strokeCount': lambda x: int(x)}},
+    'very_active_minutes': {'time': 'dateTime', 'fields': {'value': lambda x: int(x)}},
+    'weight': {'extract': lambda x: filter_weight(x), 'time': 'dateTime', 'fields': {'bmi': lambda x: float(x), 'fat': lambda x: float(x), 'weight': lambda x: float(x)*0.45359}}
+}
+
 
 def merge_files(flist):
     merged_list = []
@@ -78,8 +85,10 @@ def merge_files(flist):
                 merged_list.append(js)
     return merged_list
 
+
 def create_datapoint(measurement, time, fields, tag="data_dump"):
-    return { "measurement": measurement, "tags": { "imported_from": tag }, "time": time, "fields": fields }
+    return {"measurement": measurement, "tags": {"imported_from": tag}, "time": time, "fields": fields}
+
 
 def dedup_meas(list_of_meas):
     tracking_set = set()
@@ -92,7 +101,8 @@ def dedup_meas(list_of_meas):
             print("Duplicated record: {}".format(record))
     return new_list
 
-def write_data_for(dump_folder, keyname, influx_client):
+
+def write_data_for(unproc_list, keyname, influx_client):
     print('---------')
     print("Key: {}".format(keyname))
     last_ts = None
@@ -102,7 +112,6 @@ def write_data_for(dump_folder, keyname, influx_client):
     else:
         last_ts = parse(list(last_ts.get_points(keyname))[0]['time'], ignoretz=True)
     print("Last timestamp: {}".format(last_ts))
-    unproc_list = merge_files(sorted(glob(os.path.join(dump_folder, keyname) + '-*.json')))
     if 'extract' in measurements[keyname]:
         unproc_list = [measurements[keyname]['extract'](x) for x in unproc_list]
     final_list = []
@@ -144,6 +153,7 @@ def write_data_for(dump_folder, keyname, influx_client):
         final_list = final_list[CHUNK_SIZE:]
     print("Done writing to DB for key: {}".format(keyname))
 
+
 def mainfunc():
     db_host = try_getenv('DB_HOST')
     db_port = try_getenv('DB_PORT')
@@ -151,16 +161,19 @@ def mainfunc():
     db_password = try_getenv('DB_PASSWORD')
     db_name = try_getenv('DB_NAME')
 
-    required_folder = os.path.join('/dump', 'user-site-export')
-    if not os.path.isdir(required_folder):
-        print("Folder does not contain 'user-site-export' folder: {}".format(required_folder))
-        raise ValueError
+    required_folder = '/dump'
 
     client = InfluxDBClient(db_host, db_port, db_user, db_password, db_name)
     client.create_database(db_name)
     for k in sorted(measurements):
-        write_data_for(required_folder, k, client)
+        found_files = []
+        for root, _, files in os.walk(required_folder):
+            for file in files:
+                if file.startswith(k):
+                    found_files.append(os.path.join(required_folder, root, file))
+        write_data_for(sorted(found_files), k, client)
     print('All done!')
+
 
 if __name__ == "__main__":
     mainfunc()
