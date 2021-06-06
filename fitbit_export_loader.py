@@ -104,6 +104,7 @@ def dedup_meas(list_of_meas):
 
 def write_data_for(unproc_list, keyname, influx_client):
     print('---------')
+    datapoints = merge_files(unproc_list)
     print("Key: {}".format(keyname))
     last_ts = None
     last_ts = influx_client.query('SELECT * FROM {} ORDER BY time DESC LIMIT 1;'.format(keyname))
@@ -113,9 +114,9 @@ def write_data_for(unproc_list, keyname, influx_client):
         last_ts = parse(list(last_ts.get_points(keyname))[0]['time'], ignoretz=True)
     print("Last timestamp: {}".format(last_ts))
     if 'extract' in measurements[keyname]:
-        unproc_list = [measurements[keyname]['extract'](x) for x in unproc_list]
+        datapoints = [measurements[keyname]['extract'](x) for x in datapoints]
     final_list = []
-    for oneitem in unproc_list:
+    for oneitem in datapoints:
         idict = oneitem
         if 'value' in oneitem:
             if isinstance(oneitem['value'], dict):
@@ -126,6 +127,8 @@ def write_data_for(unproc_list, keyname, influx_client):
                 ndict[k] = v(idict[k])
             else:
                 ndict[k] = v(0)
+        #print("measurement: {}".format(measurements[keyname]))
+        #print("oneitem: {}".format(oneitem))
         final_list.append(create_datapoint(keyname, oneitem[measurements[keyname]['time']], ndict))
     final_list = dedup_meas(final_list)
     print("Done reading files for key: {}, {:,} items".format(keyname, len(final_list)))
@@ -146,7 +149,7 @@ def write_data_for(unproc_list, keyname, influx_client):
         if key_count == len(final_list):
             print("Key already fully written to DB, skipping")
             return
-    del unproc_list
+    del datapoints
     print("Writing to database key: {} with {:,} items".format(keyname, len(final_list)))
     while len(final_list) > 0:
         influx_client.write_points(final_list[:CHUNK_SIZE])
