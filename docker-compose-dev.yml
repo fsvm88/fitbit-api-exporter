@@ -3,8 +3,9 @@ version: '2.3'
 
 services:
     api-exporter:
-        image: gitlab.com/fsvm88/fitbit-api-exporter:latest
+        image: registry.gitlab.com/fsvm88/fitbit-api-exporter:latest
         container_name: api-exporter
+        build: .
         volumes:
             - ${PWD}/docker_config:/config
         depends_on:
@@ -27,7 +28,7 @@ services:
             - ${PWD}/influxdb.conf:/etc/influxdb/influxdb.conf
             - ${PWD}/docker_influx:/var/lib/influxdb
         ports:
-            - "127.0.0.1:8086:8086"
+            - "8086:8086"
         networks:
             - fitbit-net
         restart: always
