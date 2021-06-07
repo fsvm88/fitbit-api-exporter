@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 
 import argparse
-from dateutil.parser import parse
-from glob import glob
-from influxdb import InfluxDBClient
-import os
+import csv
 import json
+import os
+from glob import glob
+
+from dateutil.parser import parse
+from influxdb import InfluxDBClient
 
 CHUNK_SIZE = 5000
 
@@ -29,10 +31,10 @@ def try_getenv(var_name, default_var=None):
 
 
 def filter_estimated_oxygen(row):
-    if 'Infrared' not in row:
-        dt, val = row.split(',')
-        return {'dateTime': dt, 'value': val}
-    return {}
+    return {
+        'dateTime': row['timestamp'],
+        'value': row['Infrared to Red Signal Ratio']
+    }
 
 
 def filter_weight(row):
@@ -77,12 +79,20 @@ measurements = {
 def merge_files(flist):
     merged_list = []
     for onef in flist:
-        with open(onef, 'r') as inf:
-            js = json.load(inf)
-            if isinstance(js, list):
-                merged_list.extend(js)
-            else:
-                merged_list.append(js)
+        if onef.endswith('.json'):
+            with open(onef, 'r') as inf:
+                js = json.load(inf)
+                if isinstance(js, list):
+                    merged_list.extend(js)
+                else:
+                    merged_list.append(js)
+            continue
+        if onef.endswith('.csv'):
+            with open(onef) as csvfile:
+                csv_reader = csv.DictReader(csvfile, delimiter=',')
+                merged_list.extend(list(csv_reader))
+            continue
+        print('Unrecognized file extension: {}'.format(onef))
     return merged_list
 
 
@@ -172,7 +182,7 @@ def mainfunc():
         found_files = []
         for root, _, files in os.walk(required_folder):
             for file in files:
-                if file.startswith(k):
+                if file.startswith(k) and file.endswith(('.csv', '.json')):
                     found_files.append(os.path.join(required_folder, root, file))
         write_data_for(sorted(found_files), k, client)
     print('All done!')
