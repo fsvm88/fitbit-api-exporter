@@ -70,6 +70,21 @@ I originally wanted to add them, but saw little benefit after finishing the norm
 One additional issue with intra-day series is that they require additional setup on Fitbit's side, and you may need to request access to those via Fitbit support. I have not tried contacting them because I had no need for it.  
 One last note is that intra-day data is much more granular (1m/30s/1s intervals), so each query will return a lot more data to download and store, which I had no need for.
 
+### InfluxDB 2
+InfluxDB 2 seems to have evolved in the "we don't need actual users" sense.  
+Query language is completely different, total stranger to InfluxQL, SQL and readability, and built on a badly designed language (JS) on the grounds of "it was the most popular language of 2018" (sigh).  
+On top of that, it adds a lot of NIH design decisions, like:
+- renaming "databases" -> "buckets", then giving them names just-as-if they were databases
+- adding "organizations", adding another layer of complexity most won't require, except now it's mandatory
+- using IDs everywhere just for the sake of it without much rationale (tell me again why I name a bucket "fitbit" and still have to manually pass the ID in another command, where I also have to specify org-name or org-id anyway)
+- keeping v1 APIs, except they're now hidden behind "influx v1" command, except they are not completely the same, and new authorization has been plumbed into them without much thought for usability (see [for instance](https://community.influxdata.com/t/how-to-create-admin-login-and-other-login-in-influxdb/13363))
+
+The CLI expects you to juggle between tokens, organization IDs, bucket IDs, user IDs and user names (hint: they're not the same), authorization IDs+Token Names+User names ("influx v1 auth list" - !). Commands require you explicitly pass named options, even though they really only accept IDs - e.g: "cat thisfile.py" vs "cat --file thisfile.py" - so you have to consult the help before every single command you run, because of course it's never as simple as "--id".  
+
+The documentation also seems to suck, spent 4h trying to work out all the details, and when I finally got it working, of course Grafana dashboards refused to render anything, even though Datasource test went fine, and data was accessible. Must assume they broke compat for something in the InfluxQL layer...
+
+As such, I do not plan nor intend to upgrade the project to InfluxDB 2.0, ever.
+
 ## Development
 `api_poller.py` is all there is to it, use `docker-compose-dev.yml` to pull up a local instance for testing
 
