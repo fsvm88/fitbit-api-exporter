@@ -22,22 +22,16 @@ services:
             - CALLBACK_URL=${CALLBACK_URL}
             - EXPIRES_AT=${EXPIRES_AT}
     influxdb:
-        image: influxdb:2.0-alpine
+        image: influxdb:1.7.10
         container_name: influxdb
         volumes:
-            - ${PWD}/influxdb.yml:/etc/influxdb/influxdb.conf
+            - ${PWD}/influxdb.conf:/etc/influxdb/influxdb.conf
             - ${PWD}/docker_influx:/var/lib/influxdb
         ports:
             - "8086:8086"
         networks:
             - fitbit-net
         restart: always
-        environment:
-            - DOCKER_INFLUXDB_INIT_MODE=upgrade
-            - DOCKER_INFLUXDB_INIT_USERNAME=root
-            - DOCKER_INFLUXDB_INIT_PASSWORD=rootpwdtest
-            - DOCKER_INFLUXDB_INIT_ORG=personal
-            - DOCKER_INFLUXDB_INIT_BUCKET=defbucket
 
 networks:
     fitbit-net:
