@@ -57,6 +57,10 @@ The command can be rerun as required in case of errors, subsequent runs should s
 
 **NOTE: the data folder must be provided at `user-site-export` parent level (e.g: /path/to/folder/username)**
 
+## Upgrading to InfluxDB 2
+Please see the [official docker page for InfluxDB image](https://hub.docker.com/_/influxdb) for how to properly upgrade from InfluxDB 1.7 to InfluxDB 2.0.
+Consider that both API exporter and Archive exporter can backfill all the data again in case the upgrade goes wrong, but it's probably faster to backup first, attempt upgrade, and worst case restore :)
+
 ## Limitations
 
 ### Fitbit APIs
